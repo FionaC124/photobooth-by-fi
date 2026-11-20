@@ -4,14 +4,14 @@ Keeping these in one place means "what the receipt says" is separate from
 "how the receipt gets made".
 """
 
-EVENT_NAME = "PHOTO BOOTH"
-SUBTITLE = "Friday night hangout"
+EVENT_NAME = "YOUR RECEIPT"
+SUBTITLE = ":) thank you :) "
 FOOTER_LINES = [
-    "ITEM: 1 x good vibes",
+    "ITEM: 1 x good time",
     "SMILES ......... 100%",
     "TOTAL .......... $0.00",
     "",
-    "thanks for coming!",
+    "come again soon!",
 ]
 
 # 80mm printers are 576 dots wide; 58mm printers are 384.
