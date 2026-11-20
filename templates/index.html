@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipt booth</title>
+<style>
+  :root { --ratio: {{ ratio }}; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100vh; background: #111; color: #fff;
+    font-family: ui-monospace, Menlo, monospace;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+  }
+  .frame {
+    position: relative; height: min(70vh, 80vw / var(--ratio)); aspect-ratio: var(--ratio);
+    overflow: hidden; border-radius: 12px; background: #000;
+  }
+  video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  .overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 30vh; pointer-events: none;
+  }
+  .flash { background: #fff; opacity: 0; transition: opacity 0.4s; }
+  .flash.on { opacity: 1; transition: none; }
+  .receipt { position: absolute; inset: 0; background: #111; display: none; justify-content: center; }
+  .receipt img { height: 100%; image-rendering: pixelated; background: #fff; }
+  body.done .receipt { display: flex; }
+  button {
+    font: inherit; font-size: 28px; padding: 18px 48px; border-radius: 999px;
+    border: 0; background: #fff; color: #111; cursor: pointer;
+  }
+  button:disabled { opacity: 0.4; cursor: default; }
+  #status { min-height: 1.5em; font-size: 20px; color: #bbb; }
+</style>
+</head>
+<body class="idle">
+  <div class="frame">
+    <video id="video" autoplay playsinline muted></video>
+    <div class="overlay" id="count"></div>
+    <div class="overlay flash" id="flash"></div>
+    <div class="receipt"><img id="receipt" alt="Your receipt"></div>
+  </div>
+  <button id="shoot">Take photo</button>
+  <div id="status">Press the button or the space bar</div>
+
+<script>
+const RATIO = {{ ratio }};
+const video = document.getElementById("video");
+const button = document.getElementById("shoot");
+const statusText = document.getElementById("status");
+const count = document.getElementById("count");
+const flash = document.getElementById("flash");
+const receiptImg = document.getElementById("receipt");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// The booth is always in exactly one state: idle, countdown, printing, done, or error.
+let state = "idle";
+function setState(next, message) {
+  state = next;
+  document.body.className = next;
+  button.disabled = next !== "idle";
+  statusText.textContent = message;
+}
+
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false,
+    });
+    video.srcObject = stream;
+  } catch (err) {
+    setState("error", "Camera blocked. Allow camera access for this page and reload.");
+  }
+}
+
+// Grab the centre of the video at the same shape the guest sees.
+function captureFrame() {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  let sw = vw, sh = vh;
+  if (vw / vh > RATIO) sw = Math.round(vh * RATIO); else sh = Math.round(vw / RATIO);
+  const canvas = document.createElement("canvas");
+  canvas.width = sw; canvas.height = sh;
+  canvas.getContext("2d").drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, sw, sh);
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+}
+
+async function takePhoto() {
+  if (state !== "idle") return;
+  setState("countdown", "Get ready!");
+  for (let n = 3; n > 0; n--) { count.textContent = n; await sleep(1000); }
+  count.textContent = "";
+
+  const blob = await captureFrame();
+  flash.classList.add("on");
+  requestAnimationFrame(() => requestAnimationFrame(() => flash.classList.remove("on")));
+
+  setState("printing", "Printing your receipt...");
+  try {
+    const form = new FormData();
+    form.append("photo", blob, "photo.jpg");
+    const res = await fetch("/snap", { method: "POST", body: form });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Print failed");
+    receiptImg.src = data.receipt + "?t=" + Date.now();
+    setState("done", "Grab your receipt!");
+    await sleep(6000);
+  } catch (err) {
+    setState("error", "Something went wrong: " + err.message);
+    await sleep(4000);
+  }
+  setState("idle", "Press the button or the space bar");
+}
+
+button.addEventListener("click", takePhoto);
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); takePhoto(); }
+});
+startCamera();
+</script>
+</body>
+</html>
