@@ -19,3 +19,7 @@ PAPER_WIDTH_DOTS = 576
 
 # Where the fake printer saves its "prints".
 OUTPUT_FOLDER = "output"
+
+# Photo shape (width / height). 1.0 = square.
+# The webcam preview uses this too, so the screen matches the print.
+PHOTO_RATIO = 1.0

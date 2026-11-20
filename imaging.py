@@ -42,9 +42,9 @@ def dither(photo: Image.Image) -> Image.Image:
     return photo.convert("1")  # Pillow uses Floyd-Steinberg dithering here
 
 
-def prepare_photo(photo: Image.Image, width: int) -> Image.Image:
+def prepare_photo(photo: Image.Image, width: int, ratio: float = 4 / 3) -> Image.Image:
     """Run every step in order. This is the whole pipeline in one place."""
-    photo = crop_to_ratio(photo)
+    photo = crop_to_ratio(photo, ratio)
     photo = to_grayscale(photo)
     photo = boost_contrast(photo)
     photo = resize_to_width(photo, width)
