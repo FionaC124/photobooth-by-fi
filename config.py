@@ -14,8 +14,12 @@ FOOTER_LINES = [
     "come again soon!",
 ]
 
-# 80mm printers are 576 dots wide; 58mm printers are 384.
-PAPER_WIDTH_DOTS = 576
+# How many dots fit across one printed line.
+# Bixolon SRP-350III (180 dpi, 80mm paper) = 512. Many 203 dpi 80mm printers = 576; 58mm = 384.
+PAPER_WIDTH_DOTS = 512
+
+# "usb" prints on the real receipt printer; "file" only saves PNGs (no printer needed).
+PRINTER = "usb"
 
 # Where the fake printer saves its "prints".
 OUTPUT_FOLDER = "output"
@@ -23,3 +27,11 @@ OUTPUT_FOLDER = "output"
 # Photo shape (width / height). 1.0 = square.
 # The webcam preview uses this too, so the screen matches the print.
 PHOTO_RATIO = 1.0
+
+# How dark photos print. 1.0 = as-is; bigger = darker mid-tones (below 1.0 = lighter).
+# Thermal paper prints a bit light, so a little extra helps faces show up.
+PHOTO_DARKNESS = 1.5
+
+# How hot the printer burns every dot (text too). 0 = printer default,
+# -6 (lightest) .. +6 (darkest). Darker prints a little slower.
+PRINT_DENSITY = 0

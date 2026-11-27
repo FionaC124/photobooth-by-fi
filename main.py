@@ -1,6 +1,6 @@
 """Run it: python main.py path/to/photo.jpg
 
-Loads a photo, turns it into a receipt, and "prints" it with the fake printer.
+Loads a photo, turns it into a receipt, and prints it (real printer or PNG, see config.PRINTER).
 """
 
 import sys
@@ -18,7 +18,7 @@ except ImportError:
 
 import config
 from imaging import prepare_photo
-from printers import FilePrinter
+from printers import make_printer
 from receipt import build_receipt
 
 
@@ -40,9 +40,9 @@ def main() -> None:
         if photo_path.suffix.lower() in (".heic", ".heif"):
             print("For iPhone HEIC photos, run: pip install pillow-heif")
         sys.exit(1)
-    printer = FilePrinter(config.OUTPUT_FOLDER)
+    printer = make_printer()
 
-    prepared = prepare_photo(photo, config.PAPER_WIDTH_DOTS, config.PHOTO_RATIO)
+    prepared = prepare_photo(photo, config.PAPER_WIDTH_DOTS, config.PHOTO_RATIO, config.PHOTO_DARKNESS)
     receipt = build_receipt(prepared, number=1)
     printer.print_receipt(receipt)
 

@@ -14,7 +14,7 @@ from PIL import Image
 import config
 from camera import Camera, CameraError
 from imaging import crop_to_ratio, prepare_photo
-from printers import FilePrinter
+from printers import PrinterError, make_printer
 from receipt import build_receipt
 
 WINDOW = "Receipt booth"
@@ -57,7 +57,7 @@ def main() -> None:
         print(error)
         return
 
-    printer = FilePrinter(config.OUTPUT_FOLDER)
+    printer = make_printer()
     number = len(list(printer.folder.glob("receipt_*.png"))) + 1
     print("Booth ready. SPACE to take a photo, Q to quit.")
 
@@ -69,8 +69,11 @@ def main() -> None:
                 break
             if key == ord(" "):
                 photo = countdown_and_capture(camera)
-                prepared = prepare_photo(photo, config.PAPER_WIDTH_DOTS, config.PHOTO_RATIO)
-                printer.print_receipt(build_receipt(prepared, number))
+                prepared = prepare_photo(photo, config.PAPER_WIDTH_DOTS, config.PHOTO_RATIO, config.PHOTO_DARKNESS)
+                try:
+                    printer.print_receipt(build_receipt(prepared, number))
+                except PrinterError as error:
+                    print(error)  # keep the booth running; the PNG is still saved
                 number += 1
     except CameraError as error:
         print(error)

@@ -31,6 +31,16 @@ def boost_contrast(photo: Image.Image) -> Image.Image:
     return photo.filter(ImageFilter.UnsharpMask(radius=2, percent=120, threshold=2))
 
 
+def darken(photo: Image.Image, amount: float = 1.0) -> Image.Image:
+    """Push mid-grays darker. Thermal paper prints light, so photos need extra ink.
+
+    1.0 = no change; bigger = darker. Pure black and pure white stay put.
+    """
+    if amount == 1.0:
+        return photo
+    return photo.point(lambda v: round(255 * (v / 255) ** amount))
+
+
 def resize_to_width(photo: Image.Image, width: int) -> Image.Image:
     """Shrink to exactly the printer's width in dots."""
     height = int(photo.height * width / photo.width)
@@ -42,10 +52,13 @@ def dither(photo: Image.Image) -> Image.Image:
     return photo.convert("1")  # Pillow uses Floyd-Steinberg dithering here
 
 
-def prepare_photo(photo: Image.Image, width: int, ratio: float = 4 / 3) -> Image.Image:
+def prepare_photo(
+    photo: Image.Image, width: int, ratio: float = 4 / 3, darkness: float = 1.0
+) -> Image.Image:
     """Run every step in order. This is the whole pipeline in one place."""
     photo = crop_to_ratio(photo, ratio)
     photo = to_grayscale(photo)
     photo = boost_contrast(photo)
+    photo = darken(photo, darkness)
     photo = resize_to_width(photo, width)
     return dither(photo)

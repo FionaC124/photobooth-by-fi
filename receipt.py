@@ -54,6 +54,25 @@ def stack(parts: list[Image.Image], width: int) -> Image.Image:
     return receipt
 
 
+def crop_photo(receipt: Image.Image) -> Image.Image:
+    """Cut out just the photo, which always sits between the two dashed lines."""
+    width = receipt.width
+    strip = divider(width).convert("L")
+    dash = strip.crop((0, 12, width, 13)).tobytes()
+
+    def matching_rows(image: Image.Image) -> list[int]:
+        pixels = image.tobytes()
+        return [y for y in range(image.height) if pixels[y * width : (y + 1) * width] == dash]
+
+    dash_rows = matching_rows(strip)  # which rows of a divider are the dashes
+    rows = matching_rows(receipt.convert("L"))  # where dashes appear in this receipt
+    if not rows:
+        return receipt
+    top = rows[0] - dash_rows[0] + strip.height  # just below the first divider
+    bottom = rows[-1] - dash_rows[-1]  # just above the last divider
+    return receipt.crop((0, top, width, bottom)) if top < bottom else receipt
+
+
 def build_receipt(photo: Image.Image, number: int) -> Image.Image:
     """The full receipt: header, photo, footer. `photo` must already be prepared."""
     width = config.PAPER_WIDTH_DOTS
