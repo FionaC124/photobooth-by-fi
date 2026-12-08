@@ -17,7 +17,7 @@ from imaging import crop_to_ratio, prepare_photo
 from printers import PrinterError, make_printer
 from receipt import build_receipt
 
-WINDOW = "Receipt booth"
+WINDOW = "photobooth by fi"
 COUNTDOWN_SECONDS = 3
 
 
