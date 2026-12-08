@@ -14,23 +14,36 @@ FONT_CANDIDATES = [
 ]
 
 
-def load_font(size: int) -> ImageFont.FreeTypeFont:
+def load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
     for path in FONT_CANDIDATES:
         try:
-            return ImageFont.truetype(path, size)
+            # .ttc files hold several styles; style 1 is Bold in Menlo and Courier.
+            index = 1 if bold and path.endswith(".ttc") else 0
+            return ImageFont.truetype(path, size, index=index)
         except OSError:
             continue
     return ImageFont.load_default(size=size)
 
 
-def text_block(lines: list[str], width: int, size: int) -> Image.Image:
-    """Draw centred lines of text onto a white strip."""
-    font = load_font(size)
+def text_block(
+    lines: list[str], width: int, size: int, weight: int | None = None
+) -> Image.Image:
+    """Draw centred lines of text onto a white strip.
+
+    weight: 0 = regular, 1 = bold, 2 = bold with an extra outline (heaviest).
+    """
+    if weight is None:
+        weight = getattr(config, "TEXT_WEIGHT", 0)
+    font = load_font(size, bold=weight >= 1)
+    stroke = 1 if weight >= 2 else 0
     line_height = int(size * 1.4)
     block = Image.new("1", (width, line_height * len(lines) + 10), 1)  # 1 = white
     draw = ImageDraw.Draw(block)
     for i, line in enumerate(lines):
-        draw.text((width // 2, 5 + i * line_height), line, font=font, fill=0, anchor="mt")
+        draw.text(
+            (width // 2, 5 + i * line_height), line, font=font, fill=0, anchor="mt",
+            stroke_width=stroke, stroke_fill=0,
+        )
     return block
 
 
@@ -78,6 +91,6 @@ def build_receipt(photo: Image.Image, number: int) -> Image.Image:
     width = config.PAPER_WIDTH_DOTS
     timestamp = datetime.now().strftime("%b %d %Y  %I:%M %p")
     header = text_block([f"* {config.EVENT_NAME} *"], width, size=40)
-    details = text_block([config.SUBTITLE, timestamp], width, size=24)
+    details = text_block([config.SUBTITLE, timestamp], width, size=24, weight=1)  # bold: thin lines fade
     footer = text_block(config.FOOTER_LINES + [f"#{number:04d}"], width, size=24)
     return stack([header, details, divider(width), photo, divider(width), footer], width)

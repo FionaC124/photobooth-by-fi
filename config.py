@@ -35,3 +35,7 @@ PHOTO_DARKNESS = 1.5
 # How hot the printer burns every dot (text too). 0 = printer default,
 # -6 (lightest) .. +6 (darkest). Darker prints a little slower.
 PRINT_DENSITY = 0
+
+# How heavy the receipt text is (the photo isn't affected).
+# 0 = regular, 1 = bold, 2 = extra bold.
+TEXT_WEIGHT = 0

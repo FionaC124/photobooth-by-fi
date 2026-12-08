@@ -107,9 +107,13 @@ class UsbPrinter(FilePrinter):
             )
             usb.util.claim_interface(device, interface)
             try:
-                out.write(data, timeout=20_000)
+                # The printer only takes data as fast as it prints, so a long
+                # receipt can take a while. Give up only if it's truly stuck.
+                out.write(data, timeout=60_000)
             finally:
                 usb.util.release_interface(device, interface)
+        except usb.core.USBTimeoutError as error:
+            raise PrinterError("Printer stopped responding. Check paper and lid.") from error
         except usb.core.USBError as error:
             raise PrinterError(f"Printer problem: {error}. Check paper and lid.") from error
         finally:

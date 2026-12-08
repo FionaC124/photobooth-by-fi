@@ -319,17 +319,22 @@ async function takePhoto() {
 async function printPhoto() {
   if (state !== "review") return;
   setState("printing", "Printing your receipt...");
+  let res;
   try {
-    const res = await fetch("/print", { method: "POST", body: photoForm() });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Print failed");
-    setState("printed", "Grab your receipt!");
-    loadFilmstrip();
+    res = await fetch("/print", { method: "POST", body: photoForm() });
   } catch (err) {
-    // Keep the photo on screen so the guest can try printing again.
-    setState("review", "Couldn't print. Try again or retake.");
+    // fetch only throws when the server can't be reached at all.
+    setState("review", "Can't reach the booth server. Is app.py still running?");
     return;
   }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    // Keep the photo on screen so the guest can try printing again.
+    setState("review", (data.error || "Couldn't print.") + " Try again or retake.");
+    return;
+  }
+  setState("printed", "Grab your receipt!");
+  loadFilmstrip();
   await sleep(TIMING.printed);
   await startNewSession();
 }
